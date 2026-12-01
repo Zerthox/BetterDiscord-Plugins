@@ -588,18 +588,23 @@ const index = createPlugin({
         let FolderIcon = null;
         const guildsOwner = getGuildsOwner();
         const FolderIconWrapper = findWithKey(bySource$1("folderNode:", "folderGroupId:", "folderName"));
-        after(...FolderIconWrapper, ({ args: [props], result }) => {
-            const icon = queryTree(result, (node) => node?.props?.folderNode);
-            if (!icon) {
-                return error("Unable to find FolderIcon component");
-            }
-            if (!FolderIcon) {
-                log("Found FolderIcon component");
-                FolderIcon = icon.type;
-            }
-            replaceElement(icon, React.createElement(ConnectedBetterFolderIcon, { folderId: props.folderNode.id, childProps: icon.props, FolderIcon: FolderIcon }));
-        }, { name: "FolderIconWrapper" });
-        triggerRerender(guildsOwner);
+        const [folderModule, folderKey] = FolderIconWrapper;
+        if (typeof folderModule?.[folderKey] === "function") {
+            after(...FolderIconWrapper, ({ args: [props], result }) => {
+                const icon = queryTree(result, (node) => node?.props?.folderNode);
+                if (!icon) {
+                    return error("Unable to find FolderIcon component");
+                }
+                if (!FolderIcon) {
+                    log("Found FolderIcon component");
+                    FolderIcon = icon.type;
+                }
+                replaceElement(icon, React.createElement(ConnectedBetterFolderIcon, { folderId: props.folderNode.id, childProps: icon.props, FolderIcon: FolderIcon }));
+            }, { name: "FolderIconWrapper" });
+            triggerRerender(guildsOwner);
+        } else {
+            warn("Custom folder icons are unavailable on this Discord build");
+        }
         after(ClientActions, "toggleGuildFolderExpand", ({ original, args: [folderId] }) => {
             if (Settings.current.closeOnOpen) {
                 for (const id of ExpandedGuildFolderStore.getExpandedFolders()) {

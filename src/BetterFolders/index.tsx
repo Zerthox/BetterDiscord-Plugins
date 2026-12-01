@@ -40,36 +40,41 @@ export default createPlugin({
         const FolderIconWrapper = Finder.findWithKey<React.FunctionComponent<PropsWithFolderNode>>(
             Filters.bySource("folderNode:", "folderGroupId:", "folderName"),
         );
-        Patcher.after(
-            ...FolderIconWrapper,
-            ({ args: [props], result }) => {
-                const icon = Utils.queryTree(result, (node) => node?.props?.folderNode) as React.ReactElement<
-                    PropsWithFolderNode,
-                    FolderIcon
-                >;
-                if (!icon) {
-                    return Logger.error("Unable to find FolderIcon component");
-                }
+        const [folderModule, folderKey] = FolderIconWrapper;
+        if (typeof folderModule?.[folderKey] === "function") {
+            Patcher.after(
+                ...FolderIconWrapper,
+                ({ args: [props], result }) => {
+                    const icon = Utils.queryTree(result, (node) => node?.props?.folderNode) as React.ReactElement<
+                        PropsWithFolderNode,
+                        FolderIcon
+                    >;
+                    if (!icon) {
+                        return Logger.error("Unable to find FolderIcon component");
+                    }
 
-                // save icon component
-                if (!FolderIcon) {
-                    Logger.log("Found FolderIcon component");
-                    FolderIcon = icon.type;
-                }
+                    // save icon component
+                    if (!FolderIcon) {
+                        Logger.log("Found FolderIcon component");
+                        FolderIcon = icon.type;
+                    }
 
-                // replace icon with own component
-                Utils.replaceElement(
-                    icon,
-                    <ConnectedBetterFolderIcon
-                        folderId={props.folderNode.id}
-                        childProps={icon.props}
-                        FolderIcon={FolderIcon}
-                    />,
-                );
-            },
-            { name: "FolderIconWrapper" },
-        );
-        triggerRerender(guildsOwner);
+                    // replace icon with own component
+                    Utils.replaceElement(
+                        icon,
+                        <ConnectedBetterFolderIcon
+                            folderId={props.folderNode.id}
+                            childProps={icon.props}
+                            FolderIcon={FolderIcon}
+                        />,
+                    );
+                },
+                { name: "FolderIconWrapper" },
+            );
+            triggerRerender(guildsOwner);
+        } else {
+            Logger.warn("Custom folder icons are unavailable on this Discord build");
+        }
 
         // patch folder expand
         Patcher.after(ClientActions, "toggleGuildFolderExpand", ({ original, args: [folderId] }) => {
